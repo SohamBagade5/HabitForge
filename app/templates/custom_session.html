@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ habit.name }} — HabitForge{% endblock %}
+{% block content %}
+<div class="page-header">
+  <a href="{{ url_for('dashboard.home') }}" class="btn btn-ghost btn-sm" style="margin-bottom:12px">← Back</a>
+  <h1 class="page-title">{{ habit.icon }} {{ habit.name }}</h1>
+  <p class="page-sub">{{ habit.description or 'Complete this habit and earn points!' }}</p>
+</div>
+<div class="grid-2" style="max-width:900px;align-items:start">
+  <div class="card">
+    <form method="POST" action="{{ url_for('sessions.complete_session') }}" id="customForm">
+      <input type="hidden" name="habit_id" value="{{ habit.id }}"/>
+      <div class="form-group">
+        <label class="form-label">Duration (minutes)</label>
+        <input type="number" name="duration" class="form-control" min="1" placeholder="How long?"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea name="notes" class="form-control" rows="4" placeholder="Describe what you did..."></textarea>
+      </div>
+      {% if habit.requires_photo %}
+        <input type="hidden" name="proof_image_data" id="proof-image-data"/>
+        <div class="form-group">
+          <label class="form-label">Photo Proof (Required)</label>
+          <div style="background:var(--surface2);border-radius:12px;padding:14px;border:1px solid var(--border)">
+            <video id="cam" style="width:100%;border-radius:8px;display:none" autoplay playsinline></video>
+            <img id="snap" style="width:100%;border-radius:8px;display:none"/>
+            <div id="cam-placeholder" style="text-align:center;padding:20px;color:var(--muted)">📷 Camera not started</div>
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <button type="button" id="sc" onclick="startCam()" class="btn btn-ghost btn-sm">📷 Start</button>
+              <button type="button" id="cc" onclick="capPhoto()" class="btn btn-primary btn-sm" style="display:none">📸 Capture</button>
+              <button type="button" id="rc" onclick="retake()" class="btn btn-ghost btn-sm" style="display:none">🔄 Retake</button>
+            </div>
+          </div>
+          <div id="pstatus" style="font-size:13px;color:var(--muted);margin-top:6px">Capture a photo to verify.</div>
+        </div>
+      {% endif %}
+      {% if habit.requires_location %}
+        <input type="hidden" name="latitude"  id="latitude"/>
+        <input type="hidden" name="longitude" id="longitude"/>
+        <div class="form-group">
+          <label class="form-label">Location (Required)</label>
+          <button type="button" class="btn btn-ghost" onclick="getLoc()" style="width:100%">📍 Capture Location</button>
+          <div id="lstatus" style="font-size:13px;color:var(--muted);margin-top:6px">Location not captured yet.</div>
+        </div>
+      {% endif %}
+      <div class="card" style="background:rgba(108,99,255,0.08);border-color:rgba(108,99,255,0.2);padding:14px;margin-bottom:16px">
+        <div class="flex-between">
+          <span style="font-size:14px;font-weight:700">Points Reward</span>
+          <span style="font-size:20px;font-weight:900;font-family:var(--mono);color:var(--primary2)">+{{ habit.points_reward }}</span>
+        </div>
+        {% if current_user.streak >= 7 %}
+          <div style="font-size:12px;color:var(--accent);margin-top:4px">🔥 Streak bonus active!</div>
+        {% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">✅ Complete Habit</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-title">📊 Habit Stats</div>
+    <div class="stat-card" style="background:var(--surface2);margin-bottom:12px">
+      <div class="stat-icon" style="background:{{ habit.color }}22">{{ habit.icon }}</div>
+      <div><div class="stat-value" style="font-size:20px">{{ habit.sessions|length }}</div><div class="stat-label">Total completions</div></div>
+    </div>
+    <div style="font-size:13px;color:var(--muted);line-height:2">
+      <div>Category: <b style="color:var(--text)">{{ habit.category|title }}</b></div>
+      <div>Frequency: <b style="color:var(--text)">{{ habit.frequency|title }}</b></div>
+      <div>Points/session: <b style="color:var(--accent)">+{{ habit.points_reward }}</b></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+let stream=null;
+async function startCam(){
+  stream=await navigator.mediaDevices.getUserMedia({video:true});
+  document.getElementById('cam').srcObject=stream;
+  document.getElementById('cam').style.display='block';
+  document.getElementById('cam-placeholder').style.display='none';
+  document.getElementById('sc').style.display='none';
+  document.getElementById('cc').style.display='inline-flex';
+}
+function capPhoto(){
+  const v=document.getElementById('cam'),c=document.createElement('canvas');
+  c.width=v.videoWidth;c.height=v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  const d=c.toDataURL('image/jpeg',0.85);
+  document.getElementById('proof-image-data').value=d;
+  document.getElementById('snap').src=d;document.getElementById('snap').style.display='block';
+  document.getElementById('cam').style.display='none';
+  document.getElementById('cc').style.display='none';document.getElementById('rc').style.display='inline-flex';
+  document.getElementById('pstatus').innerHTML='<span style="color:var(--success)">✅ Photo captured!</span>';
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+}
+function retake(){
+  document.getElementById('snap').style.display='none';
+  document.getElementById('proof-image-data').value='';
+  document.getElementById('rc').style.display='none';document.getElementById('sc').style.display='inline-flex';
+  document.getElementById('pstatus').textContent='Capture a photo to verify.';
+}
+function getLoc(){
+  navigator.geolocation.getCurrentPosition(p=>{
+    document.getElementById('latitude').value=p.coords.latitude;
+    document.getElementById('longitude').value=p.coords.longitude;
+    document.getElementById('lstatus').innerHTML='<span style="color:var(--success)">✅ Location captured!</span>';
+  },()=>alert('Location denied.'));
+}
+document.getElementById('customForm').addEventListener('submit',()=>launchConfetti());
+</script>
+{% endblock %}

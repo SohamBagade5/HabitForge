@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>HabitForge — Level Up Your Life</title>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root{--bg:#0a0c14;--surface:#111420;--surface2:#181c2e;--border:rgba(255,255,255,0.06);--primary:#6c63ff;--accent:#00f5c4;--text:#e8eaf6;--muted:#6b7280;--font:'Exo 2',sans-serif;--mono:'Space Mono',monospace}
+    [data-theme="light"]{--bg:#f0f2ff;--surface:#fff;--surface2:#f5f6ff;--border:rgba(0,0,0,0.08);--text:#1a1a2e;--muted:#6b7280}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:var(--font);background:var(--bg);color:var(--text);overflow-x:hidden;transition:background 0.3s,color 0.3s}
+
+    /* GRID BG */
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(108,99,255,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(108,99,255,0.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+    /* NAV */
+    nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:16px 48px;background:rgba(10,12,20,0.8);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,0.05);transition:background 0.3s}
+    [data-theme="light"] nav{background:rgba(240,242,255,0.85)}
+    .nav-logo{font-size:22px;font-weight:900;background:linear-gradient(135deg,#6c63ff,#00f5c4);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .nav-links{display:flex;align-items:center;gap:12px}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:10px;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all 0.2s;text-decoration:none}
+    .btn-primary{background:linear-gradient(135deg,#6c63ff,#8b5cf6);color:white;box-shadow:0 4px 15px rgba(108,99,255,0.35)}
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 25px rgba(108,99,255,0.5);color:white}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.1);color:var(--muted)}
+    .btn-ghost:hover{background:rgba(255,255,255,0.05);color:var(--text)}
+    .btn-xl{padding:16px 40px;font-size:17px;border-radius:14px}
+    .theme-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:8px 14px;border-radius:10px;cursor:pointer;font-size:16px;transition:all 0.2s}
+    .theme-btn:hover{background:rgba(255,255,255,0.05)}
+
+    /* HERO */
+    .hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:120px 24px 80px;position:relative;z-index:1}
+    .hero-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 20px;border-radius:100px;background:rgba(108,99,255,0.15);border:1px solid rgba(108,99,255,0.3);color:#a78bfa;font-size:13px;font-weight:700;margin-bottom:28px;animation:fadeUp 0.6s ease both}
+    .hero-title{font-size:clamp(42px,8vw,84px);font-weight:900;letter-spacing:-2px;line-height:1.05;margin-bottom:24px;animation:fadeUp 0.6s ease 0.1s both}
+    .hero-title span{background:linear-gradient(135deg,#6c63ff,#00f5c4);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .hero-sub{font-size:clamp(16px,2vw,20px);color:var(--muted);max-width:600px;line-height:1.7;margin-bottom:40px;animation:fadeUp 0.6s ease 0.2s both}
+    .hero-btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;animation:fadeUp 0.6s ease 0.3s both}
+    .hero-stats{display:flex;gap:40px;margin-top:60px;animation:fadeUp 0.6s ease 0.4s both}
+    .hero-stat .num{font-size:36px;font-weight:900;font-family:var(--mono);background:linear-gradient(135deg,#6c63ff,#00f5c4);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .hero-stat .lbl{font-size:12px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+
+    /* FLOATING CARDS */
+    .floating-cards{position:absolute;width:100%;height:100%;top:0;left:0;pointer-events:none;overflow:hidden}
+    .float-card{position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 18px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;backdrop-filter:blur(10px);animation:float linear infinite}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-15px)}}
+    .fc1{top:20%;left:5%;animation-duration:4s;animation-delay:0s}
+    .fc2{top:35%;right:4%;animation-duration:5s;animation-delay:1s}
+    .fc3{bottom:30%;left:8%;animation-duration:4.5s;animation-delay:0.5s}
+    .fc4{top:60%;right:6%;animation-duration:3.5s;animation-delay:1.5s}
+
+    /* SECTIONS */
+    section{position:relative;z-index:1;padding:80px 48px}
+    .section-title{text-align:center;font-size:clamp(28px,4vw,42px);font-weight:900;letter-spacing:-1px;margin-bottom:12px}
+    .section-sub{text-align:center;color:var(--muted);font-size:16px;max-width:500px;margin:0 auto 56px}
+
+    /* FEATURES */
+    .features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;max-width:1100px;margin:0 auto}
+    .feature-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;transition:all 0.3s;opacity:0;transform:translateY(30px)}
+    .feature-card.visible{opacity:1;transform:translateY(0)}
+    .feature-card:hover{border-color:rgba(108,99,255,0.4);transform:translateY(-5px);box-shadow:0 20px 40px rgba(108,99,255,0.1)}
+    .feature-icon{font-size:36px;margin-bottom:16px}
+    .feature-title{font-size:17px;font-weight:800;margin-bottom:8px}
+    .feature-desc{font-size:14px;color:var(--muted);line-height:1.6}
+
+    /* HOW IT WORKS */
+    .steps{display:flex;gap:24px;max-width:900px;margin:0 auto;flex-wrap:wrap;justify-content:center}
+    .step{flex:1;min-width:200px;text-align:center;opacity:0;transform:translateY(30px);transition:all 0.5s}
+    .step.visible{opacity:1;transform:translateY(0)}
+    .step-num{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#6c63ff,#00f5c4);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;margin:0 auto 16px;color:white}
+    .step-title{font-size:16px;font-weight:800;margin-bottom:8px}
+    .step-desc{font-size:13px;color:var(--muted);line-height:1.6}
+    .step-arrow{display:flex;align-items:center;color:var(--muted);font-size:24px;padding-top:28px}
+
+    /* LEAGUES */
+    .leagues{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;max-width:900px;margin:0 auto}
+    .league-card{background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:20px 28px;text-align:center;transition:all 0.3s;opacity:0;transform:scale(0.9)}
+    .league-card.visible{opacity:1;transform:scale(1)}
+    .league-card:hover{transform:scale(1.05)}
+    .league-icon{font-size:36px;margin-bottom:8px}
+    .league-name{font-size:15px;font-weight:800}
+    .league-req{font-size:12px;color:var(--muted);margin-top:4px}
+
+    /* CTA */
+    .cta{text-align:center;padding:100px 48px;background:linear-gradient(135deg,rgba(108,99,255,0.1),rgba(0,245,196,0.05));border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+    .cta h2{font-size:clamp(28px,4vw,48px);font-weight:900;margin-bottom:16px}
+    .cta p{color:var(--muted);font-size:16px;margin-bottom:36px}
+
+    /* FOOTER */
+    footer{padding:32px 48px;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--border);position:relative;z-index:1}
+
+    @keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:768px){nav{padding:16px 20px}section{padding:60px 20px}.hero-stats{gap:24px}.step-arrow{display:none}}
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">⚡ HabitForge</div>
+  <div class="nav-links">
+    <button class="theme-btn" onclick="toggleTheme()" id="theme-btn">🌙</button>
+    <a href="{{ url_for('auth.set_lang', lang='en') }}" class="btn btn-ghost" style="padding:8px 12px;font-size:12px">🇬🇧 EN</a>
+    <a href="{{ url_for('auth.set_lang', lang='hi') }}" class="btn btn-ghost" style="padding:8px 12px;font-size:12px">🇮🇳 HI</a>
+    <a href="{{ url_for('auth.signin') }}" class="btn btn-ghost">Sign In</a>
+    <a href="{{ url_for('auth.signup') }}" class="btn btn-primary">Sign Up Free</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="floating-cards">
+    <div class="float-card fc1">🔥 7-day streak!</div>
+    <div class="float-card fc2">⚡ +25 pts earned</div>
+    <div class="float-card fc3">🏅 Badge unlocked!</div>
+    <div class="float-card fc4">🥇 Rank #1 today</div>
+  </div>
+
+  <div class="hero-badge">🚀 The Gamified Habit Tracker</div>
+  <h1 class="hero-title">
+    Build Habits.<br/>
+    <span>Earn Rewards.</span><br/>
+    Level Up.
+  </h1>
+  <p class="hero-sub">
+    Turn your daily routines into an adventure. Track study sessions with photo proof, log workouts with GPS, compete with friends, and climb the leaderboard.
+  </p>
+  <div class="hero-btns">
+    <a href="{{ url_for('auth.signup') }}" class="btn btn-primary btn-xl">🚀 Get Started Free</a>
+    <a href="{{ url_for('auth.signin') }}" class="btn btn-ghost btn-xl">Sign In</a>
+  </div>
+
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="num">20+</div><div class="lbl">Achievements</div></div>
+    <div class="hero-stat"><div class="num">5</div><div class="lbl">Leagues</div></div>
+    <div class="hero-stat"><div class="num">∞</div><div class="lbl">Habits</div></div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-title">Everything You Need</div>
+  <p class="section-sub">Built for students who want to build discipline and have fun doing it</p>
+  <div class="features-grid">
+    {% for icon, title, desc in [
+      ('📚','Study Sessions','Capture photo proof of your study sessions. No fake check-ins — real accountability.'),
+      ('🏃','Exercise Tracking','Log workouts with GPS location. Prove you actually went outside!'),
+      ('🔥','Streak System','Build daily streaks and earn bonus points. Miss a day and start over!'),
+      ('🏆','Leaderboard','Compete with friends and strangers. Climb the ranks to become #1.'),
+      ('⚔️','Habit Challenges','Challenge friends head-to-head. Who can complete more habits in 7 days?'),
+      ('🎡','Spin The Wheel','Daily bonus wheel spin. Win surprise points every day!'),
+      ('🏅','20+ Badges','Unlock achievements from Common to Legendary rarity.'),
+      ('👑','Hall of Fame','Monthly winners are immortalized forever on the Hall of Fame.'),
+      ('📊','Progress Charts','Visualize your 30-day journey with beautiful charts.'),
+      ('📸','Proof Gallery','Your wall of consistency — every photo proof saved forever.'),
+      ('⏱️','Pomodoro Timer','Built-in focus timer for study sessions. 25 min work, 5 min break.'),
+      ('💎','League System','Progress from Newcomer → Bronze → Silver → Gold → Platinum.'),
+    ] %}
+      <div class="feature-card scroll-reveal">
+        <div class="feature-icon">{{ icon }}</div>
+        <div class="feature-title">{{ title }}</div>
+        <div class="feature-desc">{{ desc }}</div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section style="background:linear-gradient(180deg,transparent,rgba(108,99,255,0.05),transparent)">
+  <div class="section-title">How It Works</div>
+  <p class="section-sub">Get started in minutes, stay for a lifetime</p>
+  <div class="steps">
+    <div class="step scroll-reveal">
+      <div class="step-num">1</div>
+      <div class="step-title">Sign Up Free</div>
+      <div class="step-desc">Create your account in 30 seconds. No credit card needed.</div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step scroll-reveal" style="transition-delay:0.1s">
+      <div class="step-num">2</div>
+      <div class="step-title">Build Habits</div>
+      <div class="step-desc">Create custom habits with icons, colors and point rewards.</div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step scroll-reveal" style="transition-delay:0.2s">
+      <div class="step-num">3</div>
+      <div class="step-title">Log & Prove</div>
+      <div class="step-desc">Take photo proof or capture GPS for accountability.</div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step scroll-reveal" style="transition-delay:0.3s">
+      <div class="step-num">4</div>
+      <div class="step-title">Earn & Compete</div>
+      <div class="step-desc">Collect points, unlock badges, and dominate the leaderboard!</div>
+    </div>
+  </div>
+</section>
+
+<!-- LEAGUES -->
+<section>
+  <div class="section-title">League System</div>
+  <p class="section-sub">Your rank evolves as you stay consistent over time</p>
+  <div class="leagues">
+    {% for icon, name, req, color in [
+      ('🌱','Newcomer','0–3 months','#6bcb77'),
+      ('🥉','Bronze','3+ months','#cd7f32'),
+      ('🥈','Silver','6+ months','#c0c0c0'),
+      ('🥇','Gold','12+ months','#ffd700'),
+      ('💎','Platinum','18+ months','#e5e4e2'),
+    ] %}
+      <div class="league-card scroll-reveal" style="border-color:{{ color }}33">
+        <div class="league-icon">{{ icon }}</div>
+        <div class="league-name" style="color:{{ color }}">{{ name }}</div>
+        <div class="league-req">{{ req }}</div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="cta">
+  <h2>Ready to <span style="background:linear-gradient(135deg,#6c63ff,#00f5c4);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Level Up?</span></h2>
+  <p>Join HabitForge today and start building the life you want — one habit at a time.</p>
+  <a href="{{ url_for('auth.signup') }}" class="btn btn-primary btn-xl">🚀 Get Started — It's Free</a>
+</div>
+
+<footer>
+  <p>⚡ HabitForge — Built with 💜 for students | <a href="{{ url_for('auth.signin') }}" style="color:#6c63ff">Sign In</a> | <a href="{{ url_for('auth.signup') }}" style="color:#00f5c4">Sign Up</a></p>
+</footer>
+
+<script>
+// Scroll reveal
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if(e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 80);
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.scroll-reveal').forEach(el => observer.observe(el));
+
+// Theme
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  localStorage.setItem('theme', isDark ? 'light' : 'dark');
+  document.getElementById('theme-btn').textContent = isDark ? '🌙' : '☀️';
+}
+(function(){
+  const t = localStorage.getItem('theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  const btn = document.getElementById('theme-btn');
+  if(btn) btn.textContent = t === 'dark' ? '🌙' : '☀️';
+})();
+</script>
+</body>
+</html>

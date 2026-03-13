@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Friends — HabitForge{% endblock %}
+{% block extra_styles %}
+.friend-card{display:flex;align-items:center;gap:14px;padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;margin-bottom:8px;transition:all 0.2s}
+.friend-card:hover{border-color:rgba(108,99,255,0.3)}
+.f-avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:white;flex-shrink:0}
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">👥 Friends</h1>
+  <p class="page-sub">Compete together, grow together</p>
+</div>
+<div class="card mb-24">
+  <div class="card-title">🔍 Find Friends</div>
+  <form method="GET" action="{{ url_for('friends.search') }}" style="display:flex;gap:10px">
+    <input type="text" name="q" value="{{ search_query or '' }}" class="form-control" placeholder="Search by username..." style="flex:1"/>
+    <button type="submit" class="btn btn-primary">Search</button>
+  </form>
+  {% if search_results is defined and search_results %}
+    <div class="divider"></div>
+    {% for u in search_results %}
+      <div class="friend-card">
+        <div class="f-avatar">{{ u.username[0].upper() }}</div>
+        <div style="flex:1">
+          <div style="font-weight:700">{{ u.username }}</div>
+          <div style="font-size:12px;color:var(--muted)">{{ u.league_icon }} {{ u.league }} • {{ u.points }} pts</div>
+        </div>
+        <form method="POST" action="{{ url_for('friends.send_request', user_id=u.id) }}">
+          <button type="submit" class="btn btn-primary btn-sm">+ Add</button>
+        </form>
+      </div>
+    {% endfor %}
+  {% elif search_query is defined and search_query %}
+    <div style="padding:12px 0;color:var(--muted);font-size:14px">No users found for "{{ search_query }}"</div>
+  {% endif %}
+</div>
+<div class="grid-2" style="align-items:start">
+  <div class="card">
+    <div class="card-title">👥 My Friends ({{ my_friends|length }})</div>
+    {% for f in my_friends %}
+      <div class="friend-card">
+        <div class="f-avatar">{{ f.username[0].upper() }}</div>
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:15px">{{ f.username }}</div>
+          <div style="font-size:12px;color:var(--muted)">{{ f.league_icon }} {{ f.league }} • ⚡{{ f.points }} pts • 🔥{{ f.streak }}d</div>
+        </div>
+        <form method="POST" action="{{ url_for('friends.remove_friend', friend_id=f.id) }}" onsubmit="return confirm('Remove friend?')">
+          <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+        </form>
+      </div>
+    {% else %}
+      <div class="empty-state"><div class="empty-icon">👥</div><p>No friends yet. Search above!</p></div>
+    {% endfor %}
+  </div>
+  <div>
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title">📬 Requests ({{ pending_in|length }})</div>
+      {% for req in pending_in %}
+        <div class="friend-card">
+          <div class="f-avatar">{{ req.sender.username[0].upper() }}</div>
+          <div style="flex:1"><div style="font-weight:700">{{ req.sender.username }}</div><div style="font-size:12px;color:var(--muted)">Wants to be friends</div></div>
+          <div style="display:flex;gap:6px">
+            <form method="POST" action="{{ url_for('friends.accept_request', request_id=req.id) }}"><button type="submit" class="btn btn-primary btn-sm">✓ Accept</button></form>
+            <form method="POST" action="{{ url_for('friends.reject_request', request_id=req.id) }}"><button type="submit" class="btn btn-ghost btn-sm">✕</button></form>
+          </div>
+        </div>
+      {% else %}
+        <div style="color:var(--muted);font-size:14px;padding:8px 0">No pending requests</div>
+      {% endfor %}
+    </div>
+    {% if pending_out %}
+      <div class="card">
+        <div class="card-title">📤 Sent</div>
+        {% for req in pending_out %}
+          <div class="friend-card">
+            <div class="f-avatar">{{ req.receiver.username[0].upper() }}</div>
+            <div style="flex:1"><div style="font-weight:700">{{ req.receiver.username }}</div></div>
+            <span class="badge-pill badge-warning">Pending</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

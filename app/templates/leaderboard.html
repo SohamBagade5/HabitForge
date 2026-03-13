@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard — HabitForge{% endblock %}
+{% block extra_styles %}
+.rank-1{background:linear-gradient(135deg,rgba(255,215,0,0.1),rgba(255,165,0,0.05));border-color:rgba(255,215,0,0.3)!important}
+.rank-2{background:linear-gradient(135deg,rgba(192,192,192,0.1),transparent);border-color:rgba(192,192,192,0.2)!important}
+.rank-3{background:linear-gradient(135deg,rgba(205,127,50,0.1),transparent);border-color:rgba(205,127,50,0.2)!important}
+.lb-row{display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:12px;border:1px solid var(--border);margin-bottom:8px;transition:all 0.2s}
+.lb-row:hover{transform:translateX(3px)}
+.rank-badge{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-family:var(--mono);font-size:15px;flex-shrink:0}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:16px;margin-bottom:36px;padding:0 24px}
+.podium-place{text-align:center;flex:1;max-width:160px}
+.podium-avatar{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:white;margin:0 auto 8px}
+.podium-block{border-radius:12px 12px 0 0;display:flex;align-items:center;justify-content:center;font-size:28px}
+{% endblock %}
+{% block content %}
+<div class="page-header flex-between">
+  <div>
+    <h1 class="page-title">🏆 Leaderboard</h1>
+    <p class="page-sub">{% if user_rank %}Your rank: <b style="color:var(--accent)">#{{ user_rank }}</b> • {% endif %}Top performers worldwide</p>
+  </div>
+  <a href="{{ url_for('leaderboard.hall_of_fame') }}" class="btn btn-ghost">👑 Hall of Fame</a>
+</div>
+
+{% if top_users|length >= 3 %}
+<div class="card mb-24">
+  <div class="podium">
+    <div class="podium-place">
+      <div class="podium-avatar" style="background:linear-gradient(135deg,#c0c0c0,#9ca3af)">{{ top_users[1].username[0].upper() }}</div>
+      <div style="font-weight:700;font-size:14px">{{ top_users[1].username }}</div>
+      <div style="font-size:12px;color:var(--muted)">{{ top_users[1].points }} pts</div>
+      <div class="podium-block" style="height:60px;background:rgba(192,192,192,0.15);border:1px solid rgba(192,192,192,0.3);margin-top:10px">🥈</div>
+    </div>
+    <div class="podium-place">
+      <div style="font-size:20px;margin-bottom:4px">👑</div>
+      <div class="podium-avatar" style="background:linear-gradient(135deg,#ffd700,#f59e0b);width:68px;height:68px;font-size:26px">{{ top_users[0].username[0].upper() }}</div>
+      <div style="font-weight:900;font-size:15px">{{ top_users[0].username }}</div>
+      {% if top_users[0].special_title %}<div style="font-size:11px;color:var(--warning)">{{ top_users[0].special_title }}</div>{% endif %}
+      <div style="font-size:13px;color:var(--warning);font-family:var(--mono)">{{ top_users[0].points }} pts</div>
+      <div class="podium-block" style="height:80px;background:rgba(255,215,0,0.12);border:1px solid rgba(255,215,0,0.3);margin-top:10px">🥇</div>
+    </div>
+    <div class="podium-place">
+      <div class="podium-avatar" style="background:linear-gradient(135deg,#cd7f32,#a16207)">{{ top_users[2].username[0].upper() }}</div>
+      <div style="font-weight:700;font-size:14px">{{ top_users[2].username }}</div>
+      <div style="font-size:12px;color:var(--muted)">{{ top_users[2].points }} pts</div>
+      <div class="podium-block" style="height:44px;background:rgba(205,127,50,0.15);border:1px solid rgba(205,127,50,0.3);margin-top:10px">🥉</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid-2" style="align-items:start">
+  <div class="card">
+    <div class="card-title">⚡ Points Rankings</div>
+    {% for u in top_users %}
+      <div class="lb-row {{ 'rank-1' if loop.index==1 else 'rank-2' if loop.index==2 else 'rank-3' if loop.index==3 }}">
+        <div class="rank-badge" style="background:{% if loop.index==1 %}rgba(255,215,0,0.2){% elif loop.index==2 %}rgba(192,192,192,0.2){% elif loop.index==3 %}rgba(205,127,50,0.2){% else %}rgba(255,255,255,0.05){% endif %};color:{% if loop.index==1 %}#ffd700{% elif loop.index==2 %}#c0c0c0{% elif loop.index==3 %}#cd7f32{% else %}var(--muted){% endif %}">
+          {% if loop.index==1 %}👑{% elif loop.index==2 %}🥈{% elif loop.index==3 %}🥉{% else %}{{ loop.index }}{% endif %}
+        </div>
+        <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:white;flex-shrink:0">{{ u.username[0].upper() }}</div>
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:14px">
+            {{ u.username }}
+            {% if u.special_title %}<span class="badge-pill badge-warning" style="margin-left:4px;font-size:10px">{{ u.special_title }}</span>{% endif %}
+            {% if u.id==current_user.id %}<span class="badge-pill badge-primary" style="margin-left:4px">You</span>{% endif %}
+          </div>
+          <div style="font-size:12px;color:var(--muted)">{{ u.league_icon }} {{ u.league }} • 🔥{{ u.streak }}d</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-family:var(--mono);font-weight:900;color:var(--accent);font-size:16px">{{ u.points }}</div>
+          <div style="font-size:11px;color:var(--muted)">pts</div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title">🔥 Streak Rankings</div>
+      {% for u in top_streak %}
+        <div class="lb-row">
+          <div style="font-family:var(--mono);color:var(--muted);width:24px;font-size:13px">{{ loop.index }}</div>
+          <div style="flex:1">
+            <div style="font-weight:700;font-size:14px">{{ u.username }}</div>
+            <div style="font-size:12px;color:var(--muted)">{{ u.league_icon }} {{ u.league }}</div>
+          </div>
+          <div style="font-family:var(--mono);font-weight:900;color:#ff6b35;font-size:16px">🔥{{ u.streak }}</div>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-title">🏅 League Tiers</div>
+      {% for league,icon,color,req in [('Platinum','💎','#e5e4e2','18+ months'),('Gold','🥇','#ffd700','12+ months'),('Silver','🥈','#c0c0c0','6+ months'),('Bronze','🥉','#cd7f32','3+ months'),('Newcomer','🌱','#6bcb77','0–3 months')] %}
+        <div class="flex-between" style="padding:10px 0;border-bottom:1px solid var(--border)">
+          <div class="flex gap-8">
+            <span style="font-size:20px">{{ icon }}</span>
+            <div>
+              <div style="font-weight:700;font-size:14px;color:{{ color }}">{{ league }}</div>
+              <div style="font-size:12px;color:var(--muted)">{{ req }}</div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Challenges — HabitForge{% endblock %}
+{% block extra_styles %}
+.challenge-row{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:10px;transition:all 0.2s}
+.challenge-row:hover{border-color:rgba(108,99,255,0.3)}
+.vs-badge{background:linear-gradient(135deg,var(--danger),#ff9a44);color:white;font-weight:900;padding:4px 12px;border-radius:100px;font-size:13px}
+{% endblock %}
+{% block content %}
+<div class="page-header flex-between">
+  <div>
+    <h1 class="page-title">⚔️ Habit Challenges</h1>
+    <p class="page-sub">Challenge friends head-to-head — winner takes all!</p>
+  </div>
+  <button class="btn btn-primary" onclick="document.getElementById('challengeModal').classList.add('open')">+ New Challenge</button>
+</div>
+
+<div class="grid-2" style="align-items:start">
+  <!-- RECEIVED -->
+  <div class="card">
+    <div class="card-title">📬 Received Challenges</div>
+    {% for ch in received %}
+      <div class="challenge-row">
+        <div class="flex-between mb-16" style="margin-bottom:10px">
+          <div>
+            <div style="font-weight:800;font-size:15px">{{ ch.habit_name }}</div>
+            <div style="font-size:12px;color:var(--muted)">From: <b style="color:var(--text)">{{ ch.challenger.username }}</b></div>
+          </div>
+          <span class="badge-pill {{ 'badge-warning' if ch.status=='pending' else 'badge-success' if ch.status=='active' else 'badge-primary' }}">{{ ch.status|title }}</span>
+        </div>
+        {% if ch.description %}<div style="font-size:13px;color:var(--muted);margin-bottom:10px">{{ ch.description }}</div>{% endif %}
+        <div class="flex-between" style="font-size:13px;color:var(--muted);margin-bottom:10px">
+          <span>Ends: {{ ch.end_date.strftime('%b %d') if ch.end_date }}</span>
+          <span>You: <b style="color:var(--accent)">{{ ch.challenged_count }}</b> vs Them: <b style="color:var(--danger)">{{ ch.challenger_count }}</b></span>
+        </div>
+        <div style="display:flex;gap:8px">
+          {% if ch.status=='pending' %}
+            <form method="POST" action="{{ url_for('challenges.accept_challenge', challenge_id=ch.id) }}" style="flex:1">
+              <button type="submit" class="btn btn-primary btn-sm" style="width:100%;justify-content:center">✓ Accept</button>
+            </form>
+          {% elif ch.status=='active' %}
+            <form method="POST" action="{{ url_for('challenges.log_progress', challenge_id=ch.id) }}" style="flex:1">
+              <button type="submit" class="btn btn-accent btn-sm" style="width:100%;justify-content:center">+1 Log Progress</button>
+            </form>
+          {% endif %}
+          {% if ch.winner_id %}
+            <div style="font-size:13px;font-weight:700;color:{{ 'var(--success)' if ch.winner_id==current_user.id else 'var(--danger)' }}">
+              {{ '🏆 You Won!' if ch.winner_id==current_user.id else '😔 You Lost' }}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-state" style="padding:20px"><p>No challenges received yet!</p></div>
+    {% endfor %}
+  </div>
+
+  <!-- SENT -->
+  <div class="card">
+    <div class="card-title">📤 Sent Challenges</div>
+    {% for ch in sent %}
+      <div class="challenge-row">
+        <div class="flex-between" style="margin-bottom:10px">
+          <div>
+            <div style="font-weight:800;font-size:15px">{{ ch.habit_name }}</div>
+            <div style="font-size:12px;color:var(--muted)">To: <b style="color:var(--text)">{{ ch.challenged.username }}</b></div>
+          </div>
+          <span class="badge-pill {{ 'badge-warning' if ch.status=='pending' else 'badge-success' if ch.status=='active' else 'badge-primary' }}">{{ ch.status|title }}</span>
+        </div>
+        <div class="flex-between" style="font-size:13px;color:var(--muted)">
+          <span>Ends: {{ ch.end_date.strftime('%b %d') if ch.end_date }}</span>
+          <span>You: <b style="color:var(--primary2)">{{ ch.challenger_count }}</b> vs Them: <b>{{ ch.challenged_count }}</b></span>
+        </div>
+        {% if ch.status=='active' %}
+          <form method="POST" action="{{ url_for('challenges.log_progress', challenge_id=ch.id) }}" style="margin-top:10px">
+            <button type="submit" class="btn btn-primary btn-sm" style="width:100%;justify-content:center">+1 Log Progress</button>
+          </form>
+        {% endif %}
+        {% if ch.winner_id %}
+          <div style="margin-top:8px;font-size:13px;font-weight:700;color:{{ 'var(--success)' if ch.winner_id==current_user.id else 'var(--danger)' }}">
+            {{ '🏆 You Won!' if ch.winner_id==current_user.id else '😔 You Lost' }}
+          </div>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="empty-state" style="padding:20px"><p>No challenges sent yet. Challenge a friend!</p></div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- New Challenge Modal -->
+<div class="modal-overlay" id="challengeModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal" style="max-width:480px">
+    <div class="flex-between mb-24">
+      <h2 style="font-size:20px;font-weight:900">⚔️ New Challenge</h2>
+      <button onclick="document.getElementById('challengeModal').classList.remove('open')" style="background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer">×</button>
+    </div>
+    <form method="POST" action="{{ url_for('challenges.send_challenge') }}">
+      <div class="form-group">
+        <label class="form-label">Challenge Friend</label>
+        <select name="friend_id" class="form-control" required>
+          <option value="">Select a friend...</option>
+          {% for f in my_friends %}<option value="{{ f.id }}">{{ f.username }} ({{ f.points }} pts)</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Habit Name</label>
+        <input type="text" name="habit_name" class="form-control" placeholder="e.g. Daily Pushups" required/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-control" rows="2" placeholder="Rules or details..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Duration (days)</label>
+        <select name="days" class="form-control">
+          <option value="3">3 days</option>
+          <option value="7" selected>7 days</option>
+          <option value="14">14 days</option>
+          <option value="30">30 days</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">⚔️ Send Challenge</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

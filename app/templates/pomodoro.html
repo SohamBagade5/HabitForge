@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Pomodoro Timer — HabitForge{% endblock %}
+{% block extra_styles %}
+.timer-display{font-size:80px;font-weight:900;font-family:var(--mono);text-align:center;letter-spacing:-2px;color:var(--primary2);transition:color 0.3s}
+.timer-display.break{color:var(--success)}
+.timer-ring{width:220px;height:220px;position:relative;margin:0 auto 24px}
+.timer-ring svg{transform:rotate(-90deg)}
+.timer-ring circle{fill:none;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.session-dot{width:12px;height:12px;border-radius:50%;background:var(--border);display:inline-block;margin:3px;transition:background 0.3s}
+.session-dot.done{background:var(--primary)}
+{% endblock %}
+{% block content %}
+<div class="page-header" style="text-align:center">
+  <h1 class="page-title">⏱️ Pomodoro Timer</h1>
+  <p class="page-sub">25 min focus • 5 min break • Stay in the zone</p>
+</div>
+<div style="max-width:500px;margin:0 auto">
+  <div class="card" style="text-align:center;padding:40px">
+    <div id="mode-label" style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:20px">🎯 FOCUS TIME</div>
+    <div class="timer-ring">
+      <svg width="220" height="220" viewBox="0 0 220 220">
+        <circle cx="110" cy="110" r="100" stroke="rgba(255,255,255,0.05)" stroke-width="8"/>
+        <circle cx="110" cy="110" r="100" stroke="#6c63ff" id="ring" stroke-dasharray="628" stroke-dashoffset="0"/>
+      </svg>
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">
+        <div class="timer-display" id="timer">25:00</div>
+      </div>
+    </div>
+
+    <div id="session-dots" style="margin-bottom:24px">
+      <div class="session-dot" id="d1"></div>
+      <div class="session-dot" id="d2"></div>
+      <div class="session-dot" id="d3"></div>
+      <div class="session-dot" id="d4"></div>
+    </div>
+
+    <div style="font-size:13px;color:var(--muted);margin-bottom:20px">
+      Session <span id="session-num">1</span> of 4 • <span id="total-time">0</span> min focused today
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn btn-primary" id="startBtn" onclick="toggleTimer()">▶ Start</button>
+      <button class="btn btn-ghost" onclick="resetTimer()">↺ Reset</button>
+      <button class="btn btn-ghost" onclick="skipPhase()">⏭ Skip</button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-title">⚙️ Settings</div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Focus (min)</label>
+        <input type="number" id="focusTime" class="form-control" value="25" min="1" max="60"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Break (min)</label>
+        <input type="number" id="breakTime" class="form-control" value="5" min="1" max="30"/>
+      </div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="applySettings()">Apply Settings</button>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+let focusMins=25, breakMins=5, totalSecs=25*60;
+let remaining=totalSecs, isRunning=false, isBreak=false;
+let sessionCount=0, totalFocused=0;
+let interval=null;
+const ring=document.getElementById('ring');
+const circumference=628;
+
+function updateDisplay(){
+  const m=Math.floor(remaining/60), s=remaining%60;
+  document.getElementById('timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const progress=(totalSecs-remaining)/totalSecs;
+  ring.style.strokeDashoffset=circumference*(1-progress);
+  ring.style.stroke=isBreak?'#38ef7d':'#6c63ff';
+  document.getElementById('timer').className='timer-display'+(isBreak?' break':'');
+}
+
+function toggleTimer(){
+  if(isRunning){
+    clearInterval(interval); isRunning=false;
+    document.getElementById('startBtn').textContent='▶ Resume';
+  } else {
+    isRunning=true;
+    document.getElementById('startBtn').textContent='⏸ Pause';
+    interval=setInterval(()=>{
+      remaining--;
+      if(remaining<=0){ phaseComplete(); return; }
+      updateDisplay();
+    },1000);
+  }
+}
+
+function phaseComplete(){
+  clearInterval(interval); isRunning=false;
+  if(!isBreak){
+    sessionCount++; totalFocused+=focusMins;
+    document.getElementById('total-time').textContent=totalFocused;
+    document.getElementById('session-num').textContent=Math.min(sessionCount+1,4);
+    if(sessionCount<=4) document.getElementById('d'+sessionCount)?.classList.add('done');
+    isBreak=true; totalSecs=breakMins*60; remaining=totalSecs;
+    document.getElementById('mode-label').textContent='☕ BREAK TIME';
+    document.getElementById('startBtn').textContent='▶ Start Break';
+    alert('🎉 Focus session done! Take a '+breakMins+' min break.');
+  } else {
+    isBreak=false; totalSecs=focusMins*60; remaining=totalSecs;
+    document.getElementById('mode-label').textContent='🎯 FOCUS TIME';
+    document.getElementById('startBtn').textContent='▶ Start';
+    alert('Break over! Ready for next session?');
+  }
+  updateDisplay();
+}
+
+function resetTimer(){
+  clearInterval(interval); isRunning=false; isBreak=false;
+  totalSecs=focusMins*60; remaining=totalSecs;
+  document.getElementById('startBtn').textContent='▶ Start';
+  document.getElementById('mode-label').textContent='🎯 FOCUS TIME';
+  updateDisplay();
+}
+
+function skipPhase(){ phaseComplete(); }
+
+function applySettings(){
+  focusMins=parseInt(document.getElementById('focusTime').value)||25;
+  breakMins=parseInt(document.getElementById('breakTime').value)||5;
+  resetTimer();
+}
+
+updateDisplay();
+</script>
+{% endblock %}

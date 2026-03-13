@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}HabitForge{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ── THEME VARIABLES ── */
+    :root {
+      --bg:       #0a0c14;
+      --surface:  #111420;
+      --surface2: #181c2e;
+      --border:   rgba(255,255,255,0.06);
+      --primary:  #6c63ff;
+      --primary2: #a78bfa;
+      --accent:   #00f5c4;
+      --danger:   #ff4d6d;
+      --warning:  #ffd200;
+      --success:  #38ef7d;
+      --text:     #e8eaf6;
+      --muted:    #6b7280;
+      --font:     'Exo 2', sans-serif;
+      --mono:     'Space Mono', monospace;
+      --radius:   14px;
+    }
+    [data-theme="light"] {
+      --bg:       #f0f2ff;
+      --surface:  #ffffff;
+      --surface2: #f5f6ff;
+      --border:   rgba(0,0,0,0.08);
+      --text:     #1a1a2e;
+      --muted:    #6b7280;
+      --primary:  #5b52e0;
+      --primary2: #7c6ff7;
+      --accent:   #00c9a7;
+    }
+
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;transition:background 0.3s,color 0.3s}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(108,99,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(108,99,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+    [data-theme="light"] body::before{background-image:linear-gradient(rgba(108,99,255,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(108,99,255,0.05) 1px,transparent 1px)}
+    a{color:var(--primary2);text-decoration:none}
+    a:hover{color:var(--accent)}
+
+    /* ── LAYOUT ── */
+    .layout{display:flex;min-height:100vh;position:relative;z-index:1}
+    .sidebar{width:240px;min-height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 0;position:fixed;top:0;left:0;z-index:100;transition:background 0.3s}
+    .sidebar-logo{padding:0 24px 28px;border-bottom:1px solid var(--border)}
+    .logo-text{font-size:22px;font-weight:900;letter-spacing:-0.5px;background:linear-gradient(135deg,var(--primary),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .logo-sub{font-size:11px;color:var(--muted);letter-spacing:2px;font-family:var(--mono)}
+    .nav-section{padding:16px 16px 4px}
+    .nav-label{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;padding:0 8px;margin-bottom:6px}
+    .nav-link{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:var(--muted);font-size:14px;font-weight:600;transition:all 0.2s;margin-bottom:2px;position:relative}
+    .nav-link:hover,.nav-link.active{background:rgba(108,99,255,0.12);color:var(--text)}
+    .nav-link.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:20px;background:var(--primary);border-radius:0 3px 3px 0}
+    .nav-icon{width:18px;text-align:center;font-size:16px}
+    .sidebar-bottom{margin-top:auto;padding:16px;border-top:1px solid var(--border)}
+    .user-card{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--radius);background:var(--surface2)}
+    .user-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:white;flex-shrink:0}
+    .user-info-small .name{font-size:13px;font-weight:700;color:var(--text)}
+    .user-info-small .pts{font-size:11px;color:var(--accent);font-family:var(--mono)}
+    .main{margin-left:240px;flex:1;padding:32px;max-width:calc(100vw - 240px)}
+
+    /* ── CARDS ── */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;position:relative;overflow:hidden;transition:border-color 0.2s,background 0.3s}
+    .card:hover{border-color:rgba(108,99,255,0.25)}
+    .card-title{font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+
+    /* ── GRIDS ── */
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+    .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+
+    /* ── STAT CARDS ── */
+    .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px;display:flex;align-items:center;gap:16px;transition:background 0.3s}
+    .stat-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+    .stat-value{font-size:28px;font-weight:900;font-family:var(--mono);letter-spacing:-1px}
+    .stat-label{font-size:12px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:1px}
+
+    /* ── BUTTONS ── */
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:10px;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all 0.2s;letter-spacing:0.3px}
+    .btn-primary{background:linear-gradient(135deg,var(--primary),#8b5cf6);color:white;box-shadow:0 4px 15px rgba(108,99,255,0.35)}
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 25px rgba(108,99,255,0.5);color:white}
+    .btn-accent{background:linear-gradient(135deg,var(--accent),#06b6d4);color:#0a0c14}
+    .btn-accent:hover{transform:translateY(-2px)}
+    .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+    .btn-ghost:hover{background:var(--surface2);color:var(--text);border-color:rgba(255,255,255,0.15)}
+    .btn-danger{background:rgba(255,77,109,0.15);color:var(--danger);border:1px solid rgba(255,77,109,0.3)}
+    .btn-danger:hover{background:var(--danger);color:white}
+    .btn-sm{padding:6px 14px;font-size:12px;border-radius:8px}
+
+    /* ── FORMS ── */
+    .form-group{margin-bottom:18px}
+    .form-label{display:block;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+    .form-control{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;color:var(--text);font-family:var(--font);font-size:14px;transition:border-color 0.2s,box-shadow 0.2s;outline:none}
+    .form-control:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(108,99,255,0.15)}
+    select.form-control option{background:var(--surface2)}
+
+    /* ── FLASH ALERTS ── */
+    .flash-container{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+    .alert{padding:14px 20px;border-radius:12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px;backdrop-filter:blur(20px);animation:slideIn 0.3s ease;max-width:380px;border:1px solid transparent}
+    @keyframes slideIn{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
+    .alert-success{background:rgba(56,239,125,0.15);border-color:rgba(56,239,125,0.3);color:var(--success)}
+    .alert-danger{background:rgba(255,77,109,0.15);border-color:rgba(255,77,109,0.3);color:var(--danger)}
+    .alert-info{background:rgba(108,99,255,0.15);border-color:rgba(108,99,255,0.3);color:var(--primary2)}
+    .alert-warning{background:rgba(255,210,0,0.15);border-color:rgba(255,210,0,0.3);color:var(--warning)}
+    .alert-close{margin-left:auto;cursor:pointer;opacity:0.6;font-size:18px}
+    .alert-close:hover{opacity:1}
+
+    /* ── BADGES ── */
+    .badge-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:100px;font-size:11px;font-weight:700;letter-spacing:0.5px}
+    .badge-primary{background:rgba(108,99,255,0.2);color:var(--primary2)}
+    .badge-success{background:rgba(56,239,125,0.2);color:var(--success)}
+    .badge-warning{background:rgba(255,210,0,0.2);color:var(--warning)}
+    .badge-danger{background:rgba(255,77,109,0.2);color:var(--danger)}
+    .badge-accent{background:rgba(0,245,196,0.2);color:var(--accent)}
+
+    /* ── PROGRESS BAR ── */
+    .progress-bar-wrap{background:rgba(255,255,255,0.05);border-radius:100px;height:8px;overflow:hidden}
+    .progress-bar-fill{height:100%;border-radius:100px;background:linear-gradient(90deg,var(--primary),var(--accent));transition:width 0.6s ease}
+
+    /* ── TABLE ── */
+    .table{width:100%;border-collapse:collapse}
+    .table th{text-align:left;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--border)}
+    .table td{padding:14px;border-bottom:1px solid var(--border);font-size:14px}
+    .table tr:last-child td{border-bottom:none}
+    .table tr:hover td{background:rgba(108,99,255,0.04)}
+
+    /* ── MODAL ── */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);z-index:1000;align-items:center;justify-content:center}
+    .modal-overlay.open{display:flex}
+    .modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:32px;width:100%;max-width:560px;max-height:85vh;overflow-y:auto;animation:modalIn 0.3s ease}
+    @keyframes modalIn{from{transform:scale(0.9);opacity:0}to{transform:scale(1);opacity:1}}
+
+    /* ── THEME TOGGLE ── */
+    .theme-toggle{display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 12px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:13px;font-weight:600;font-family:var(--font);transition:all 0.2s;width:100%;margin-bottom:8px}
+    .theme-toggle:hover{color:var(--text);border-color:rgba(255,255,255,0.15)}
+
+    /* ── LANG SWITCHER ── */
+    .lang-btns{display:flex;gap:4px;margin-bottom:8px}
+    .lang-btn{flex:1;padding:6px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all 0.2s}
+    .lang-btn.active,.lang-btn:hover{background:rgba(108,99,255,0.15);color:var(--text);border-color:var(--primary)}
+
+    /* ── UTILS ── */
+    .flex{display:flex}
+    .flex-center{display:flex;align-items:center}
+    .flex-between{display:flex;align-items:center;justify-content:space-between}
+    .gap-8{gap:8px}.gap-12{gap:12px}.gap-16{gap:16px}
+    .mb-16{margin-bottom:16px}.mb-24{margin-bottom:24px}.mt-16{margin-top:16px}
+    .text-muted{color:var(--muted)}.text-accent{color:var(--accent)}
+    .text-success{color:var(--success)}.text-danger{color:var(--danger)}.text-warning{color:var(--warning)}
+    .text-sm{font-size:13px}.text-xs{font-size:11px}
+    .mono{font-family:var(--mono)}.fw-700{font-weight:700}.fw-900{font-weight:900}
+    .divider{height:1px;background:var(--border);margin:20px 0}
+    .page-header{margin-bottom:28px}
+    .page-title{font-size:28px;font-weight:900;letter-spacing:-0.5px}
+    .page-sub{color:var(--muted);font-size:14px;margin-top:4px}
+    .empty-state{text-align:center;padding:48px 24px;color:var(--muted)}
+    .empty-state .empty-icon{font-size:48px;margin-bottom:16px;opacity:0.5}
+    .empty-state p{font-size:15px}
+
+    /* ── CONFETTI ── */
+    .confetti-piece{position:fixed;width:10px;height:10px;top:-10px;border-radius:2px;animation:confettiFall linear forwards;z-index:9999;pointer-events:none}
+    @keyframes confettiFall{to{top:110vh;transform:rotate(720deg)}}
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:1024px){.grid-4{grid-template-columns:1fr 1fr}.grid-3{grid-template-columns:1fr 1fr}}
+    @media(max-width:768px){.sidebar{width:60px}.sidebar-logo,.nav-label,.nav-link span,.user-info-small,.theme-toggle span,.lang-btns{display:none}.main{margin-left:60px;padding:20px;max-width:calc(100vw - 60px)}.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+
+    {% block extra_styles %}{% endblock %}
+  </style>
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-container">
+      {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }}">
+          <span>{{ msg }}</span>
+          <span class="alert-close" onclick="this.parentElement.remove()">×</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+{% if current_user.is_authenticated %}
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-text">⚡ HabitForge</div>
+      <div class="logo-sub">LEVEL UP YOUR LIFE</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">{{ _('Main') }}</div>
+      <a href="{{ url_for('dashboard.home') }}"      class="nav-link {% if request.endpoint=='dashboard.home' %}active{% endif %}"><span class="nav-icon">🏠</span><span>{{ _('Dashboard') }}</span></a>
+      <a href="{{ url_for('habits.my_habits') }}"    class="nav-link {% if request.endpoint=='habits.my_habits' %}active{% endif %}"><span class="nav-icon">🎯</span><span>{{ _('My Habits') }}</span></a>
+      <a href="{{ url_for('habits.progress') }}"     class="nav-link {% if request.endpoint=='habits.progress' %}active{% endif %}"><span class="nav-icon">📈</span><span>{{ _('Progress') }}</span></a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">{{ _('Sessions') }}</div>
+      <a href="{{ url_for('sessions.study_session') }}"    class="nav-link {% if request.endpoint=='sessions.study_session' %}active{% endif %}"><span class="nav-icon">📚</span><span>{{ _('Study') }}</span></a>
+      <a href="{{ url_for('sessions.exercise_session') }}" class="nav-link {% if request.endpoint=='sessions.exercise_session' %}active{% endif %}"><span class="nav-icon">🏃</span><span>{{ _('Exercise') }}</span></a>
+      <a href="{{ url_for('sessions.pending_tasks') }}"    class="nav-link {% if request.endpoint=='sessions.pending_tasks' %}active{% endif %}"><span class="nav-icon">📋</span><span>{{ _('Tasks') }}</span></a>
+      <a href="{{ url_for('sessions.proof_gallery') }}"    class="nav-link {% if request.endpoint=='sessions.proof_gallery' %}active{% endif %}"><span class="nav-icon">📸</span><span>{{ _('Gallery') }}</span></a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">{{ _('Social') }}</div>
+      <a href="{{ url_for('leaderboard.show') }}"    class="nav-link {% if request.endpoint=='leaderboard.show' %}active{% endif %}"><span class="nav-icon">🏆</span><span>{{ _('Leaderboard') }}</span></a>
+      <a href="{{ url_for('leaderboard.hall_of_fame') }}" class="nav-link {% if request.endpoint=='leaderboard.hall_of_fame' %}active{% endif %}"><span class="nav-icon">👑</span><span>{{ _('Hall of Fame') }}</span></a>
+      <a href="{{ url_for('friends.show') }}"        class="nav-link {% if request.endpoint=='friends.show' %}active{% endif %}"><span class="nav-icon">👥</span><span>{{ _('Friends') }}</span></a>
+      <a href="{{ url_for('challenges.show') }}"     class="nav-link {% if request.endpoint=='challenges.show' %}active{% endif %}"><span class="nav-icon">⚔️</span><span>{{ _('Challenges') }}</span></a>
+      <a href="{{ url_for('habits.badges') }}"       class="nav-link {% if request.endpoint=='habits.badges' %}active{% endif %}"><span class="nav-icon">🏅</span><span>{{ _('Badges') }}</span></a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">{{ _('More') }}</div>
+      <a href="{{ url_for('admin.feedback') }}" class="nav-link {% if request.endpoint=='admin.feedback' %}active{% endif %}"><span class="nav-icon">💬</span><span>{{ _('Feedback') }}</span></a>
+    </div>
+
+    <div class="sidebar-bottom">
+      <!-- Language Switcher -->
+      <div class="lang-btns">
+        <a href="{{ url_for('auth.set_lang', lang='en') }}" class="lang-btn {{ 'active' if session.get('lang','en')=='en' }}">🇬🇧 EN</a>
+        <a href="{{ url_for('auth.set_lang', lang='hi') }}" class="lang-btn {{ 'active' if session.get('lang')=='hi' }}">🇮🇳 HI</a>
+      </div>
+      <!-- Theme Toggle -->
+      <button class="theme-toggle" onclick="toggleTheme()">
+        <span id="theme-icon">🌙</span>
+        <span id="theme-label">Dark Mode</span>
+      </button>
+      <div class="user-card">
+        <div class="user-avatar">{{ current_user.username[0].upper() }}</div>
+        <div class="user-info-small">
+          <div class="name">{{ current_user.username }}</div>
+          <div class="pts">{{ current_user.points }} pts • {{ current_user.league_icon }}</div>
+        </div>
+      </div>
+      <a href="{{ url_for('auth.signout') }}" class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:8px">{{ _('Sign Out') }}</a>
+    </div>
+  </nav>
+
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+{% else %}
+  {% block auth_content %}{% endblock %}
+{% endif %}
+
+<script>
+// ── Theme ──
+function toggleTheme() {
+  const html  = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  localStorage.setItem('theme', isDark ? 'light' : 'dark');
+  document.getElementById('theme-icon').textContent  = isDark ? '☀️' : '🌙';
+  document.getElementById('theme-label').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+}
+// Apply saved theme on load
+(function(){
+  const t = localStorage.getItem('theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  const icon  = document.getElementById('theme-icon');
+  const label = document.getElementById('theme-label');
+  if(icon)  icon.textContent  = t === 'dark' ? '🌙' : '☀️';
+  if(label) label.textContent = t === 'dark' ? 'Dark Mode' : 'Light Mode';
+})();
+
+// ── Confetti ──
+function launchConfetti() {
+  const colors = ['#6c63ff','#00f5c4','#ff6584','#ffd200','#38ef7d','#f093fb'];
+  for(let i = 0; i < 80; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+    el.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+    el.style.animationDelay    = Math.random() * 0.5 + 's';
+    el.style.width  = (Math.random() * 8 + 6) + 'px';
+    el.style.height = (Math.random() * 8 + 6) + 'px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+}
+
+// Auto-dismiss alerts
+setTimeout(() => {
+  document.querySelectorAll('.alert').forEach(el => {
+    el.style.animation = 'slideIn 0.3s ease reverse';
+    setTimeout(() => el.remove(), 300);
+  });
+}, 5000);
+</script>
+
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

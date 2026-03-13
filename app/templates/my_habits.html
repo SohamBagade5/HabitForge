@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}My Habits — HabitForge{% endblock %}
+
+{% block extra_styles %}
+.habit-card{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;transition:all 0.2s;position:relative;overflow:hidden}
+.habit-card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,0.12)}
+.icon-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-bottom:8px}
+.icon-opt{width:36px;height:36px;border-radius:8px;border:2px solid var(--border);background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:all 0.15s}
+.icon-opt:hover,.icon-opt.selected{border-color:var(--primary);background:rgba(108,99,255,0.15)}
+.color-grid{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.color-opt{width:28px;height:28px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all 0.15s}
+.color-opt:hover,.color-opt.selected{border-color:white;transform:scale(1.15)}
+{% endblock %}
+
+{% block content %}
+<div class="page-header flex-between">
+  <div>
+    <h1 class="page-title">🎯 My Habits</h1>
+    <p class="page-sub">Build your routine, one habit at a time</p>
+  </div>
+  <button class="btn btn-primary" onclick="document.getElementById('addModal').classList.add('open')">+ New Habit</button>
+</div>
+
+<!-- ACTIVE HABITS -->
+<div class="card-title" style="margin-bottom:12px">✅ Active Habits ({{ active|length }})</div>
+<div class="grid-3 mb-24">
+  {% for h in active %}
+    <div class="habit-card">
+      <div style="position:absolute;top:0;left:0;width:4px;height:100%;background:{{ h.color }};border-radius:4px 0 0 4px"></div>
+      <div class="flex-between">
+        <div style="width:44px;height:44px;border-radius:12px;background:{{ h.color }}22;display:flex;align-items:center;justify-content:center;font-size:22px">{{ h.icon }}</div>
+        <span class="badge-pill {{ 'badge-primary' if h.category=='study' else 'badge-accent' if h.category=='exercise' else 'badge-success' }}">{{ h.category|title }}</span>
+      </div>
+      <div>
+        <div style="font-weight:800;font-size:16px;margin-bottom:4px">{{ h.name }}</div>
+        {% if h.description %}
+          <div style="font-size:13px;color:var(--muted);line-height:1.5">{{ h.description[:80] }}{% if h.description|length > 80 %}...{% endif %}</div>
+        {% endif %}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <span class="text-xs text-muted">+{{ h.points_reward }} pts</span>
+        {% if h.requires_photo %}<span class="badge-pill badge-primary" style="font-size:10px">📷 Photo</span>{% endif %}
+        {% if h.requires_location %}<span class="badge-pill badge-accent" style="font-size:10px">📍 GPS</span>{% endif %}
+        <span class="text-xs text-muted">{{ h.frequency|title }}</span>
+      </div>
+      <div class="flex gap-8">
+        {% if h.category == 'study' %}
+          <a href="{{ url_for('sessions.study_session') }}" class="btn btn-primary btn-sm" style="flex:1;justify-content:center">▶ Start</a>
+        {% elif h.category == 'exercise' %}
+          <a href="{{ url_for('sessions.exercise_session') }}" class="btn btn-accent btn-sm" style="flex:1;justify-content:center">▶ Start</a>
+        {% else %}
+          <a href="{{ url_for('sessions.custom_session', habit_id=h.id) }}" class="btn btn-ghost btn-sm" style="flex:1;justify-content:center">▶ Start</a>
+        {% endif %}
+        <form method="POST" action="{{ url_for('habits.archive_habit', habit_id=h.id) }}">
+          <button type="submit" class="btn btn-ghost btn-sm" title="Archive">📦</button>
+        </form>
+        <form method="POST" action="{{ url_for('habits.delete_habit', habit_id=h.id) }}" onsubmit="return confirm('Delete this habit permanently?')">
+          <button type="submit" class="btn btn-danger btn-sm" title="Delete">🗑</button>
+        </form>
+      </div>
+    </div>
+  {% else %}
+    <div class="card" style="grid-column:1/-1">
+      <div class="empty-state">
+        <div class="empty-icon">🎯</div>
+        <p>No active habits yet. Click <b>+ New Habit</b> to get started!</p>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- ARCHIVED HABITS -->
+{% if archived %}
+  <div class="card-title" style="margin-bottom:12px">📦 Archived ({{ archived|length }})</div>
+  <div class="grid-3">
+    {% for h in archived %}
+      <div class="habit-card" style="opacity:0.5">
+        <div class="flex-between">
+          <span style="font-size:22px">{{ h.icon }}</span>
+          <span class="badge-pill" style="background:rgba(255,255,255,0.05);color:var(--muted)">Archived</span>
+        </div>
+        <div style="font-weight:700">{{ h.name }}</div>
+        <form method="POST" action="{{ url_for('habits.archive_habit', habit_id=h.id) }}">
+          <button type="submit" class="btn btn-ghost btn-sm">↩ Restore</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<!-- ADD HABIT MODAL -->
+<div class="modal-overlay" id="addModal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="flex-between mb-24">
+      <h2 style="font-size:20px;font-weight:900">✨ Create New Habit</h2>
+      <button onclick="closeModal()" style="background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer">×</button>
+    </div>
+    <form method="POST" action="{{ url_for('habits.add_habit') }}">
+
+      <!-- Icon Picker -->
+      <div class="form-group">
+        <label class="form-label">Pick an Icon</label>
+        <div class="icon-grid">
+          {% for icon in icons %}
+            <div class="icon-opt {% if loop.first %}selected{% endif %}" onclick="selectIcon(this,'{{ icon }}')" data-icon="{{ icon }}">{{ icon }}</div>
+          {% endfor %}
+        </div>
+        <input type="hidden" name="icon" id="selected-icon" value="{{ icons[0] }}"/>
+      </div>
+
+      <!-- Color Picker -->
+      <div class="form-group">
+        <label class="form-label">Pick a Color</label>
+        <div class="color-grid">
+          {% for color in colors %}
+            <div class="color-opt {% if loop.first %}selected{% endif %}" style="background:{{ color }}" onclick="selectColor(this,'{{ color }}')" data-color="{{ color }}"></div>
+          {% endfor %}
+        </div>
+        <input type="hidden" name="color" id="selected-color" value="{{ colors[0] }}"/>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Habit Name</label>
+          <input type="text" name="name" class="form-control" placeholder="e.g. Morning Yoga" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select name="category" class="form-control">
+            <option value="study">📚 Study</option>
+            <option value="exercise">🏃 Exercise</option>
+            <option value="custom" selected>✨ Custom</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-control" rows="2" placeholder="What does this habit involve?"></textarea>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Frequency</label>
+          <select name="frequency" class="form-control">
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Points Reward (1–50)</label>
+          <input type="number" name="points_reward" class="form-control" value="10" min="1" max="50"/>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:24px;margin-bottom:20px">
+        <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer">
+          <input type="checkbox" name="requires_photo" style="accent-color:var(--primary)"/>
+          <span>📷 Require Photo</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer">
+          <input type="checkbox" name="requires_location" style="accent-color:var(--accent)"/>
+          <span>📍 Require GPS</span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:14px">🎯 Create Habit</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openModal()  { document.getElementById('addModal').classList.add('open'); }
+function closeModal() { document.getElementById('addModal').classList.remove('open'); }
+
+function selectIcon(el, icon) {
+  document.querySelectorAll('.icon-opt').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('selected-icon').value = icon;
+}
+
+function selectColor(el, color) {
+  document.querySelectorAll('.color-opt').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('selected-color').value = color;
+}
+</script>
+{% endblock %}

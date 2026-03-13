@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Hall of Fame — HabitForge{% endblock %}
+{% block extra_styles %}
+.hof-card{background:linear-gradient(135deg,rgba(255,215,0,0.1),rgba(255,165,0,0.05));border:1px solid rgba(255,215,0,0.25);border-radius:16px;padding:24px;text-align:center;transition:all 0.2s}
+.hof-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(255,215,0,0.15)}
+.hof-avatar{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#ffd700,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:white;margin:0 auto 12px}
+{% endblock %}
+{% block content %}
+<div class="page-header" style="text-align:center">
+  <h1 class="page-title">👑 Hall of Fame</h1>
+  <p class="page-sub">Monthly champions, immortalized forever</p>
+</div>
+
+{% if months %}
+  {% for month, records in months.items() %}
+    <div class="card mb-24">
+      <div class="card-title" style="font-size:16px;color:var(--text)">🗓️ {{ month }}</div>
+      <div class="grid-3">
+        {% for r in records %}
+          <div class="hof-card">
+            <div style="font-size:28px;margin-bottom:8px">{% if r.rank==1 %}👑{% elif r.rank==2 %}🥈{% else %}🥉{% endif %}</div>
+            <div class="hof-avatar">{{ r.user.username[0].upper() }}</div>
+            <div style="font-weight:900;font-size:16px;margin-bottom:4px">{{ r.user.username }}</div>
+            <div style="color:var(--warning);font-weight:700;font-size:14px">{{ r.title }}</div>
+            <div style="font-family:var(--mono);color:var(--accent);margin-top:6px">{{ r.points }} pts</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px">Rank #{{ r.rank }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="card">
+    <div class="empty-state">
+      <div class="empty-icon">👑</div>
+      <p>No Hall of Fame entries yet. Run <code>python monthly_rewards.py</code> at end of each month!</p>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

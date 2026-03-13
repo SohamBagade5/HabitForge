@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Badges — HabitForge{% endblock %}
+
+{% block extra_styles %}
+.badge-card{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:20px;text-align:center;position:relative;transition:all 0.2s}
+.badge-card.earned{border-color:rgba(108,99,255,0.4);background:linear-gradient(135deg,rgba(108,99,255,0.1),rgba(0,245,196,0.05))}
+.badge-card.earned:hover{transform:translateY(-3px);box-shadow:0 8px 30px rgba(108,99,255,0.2)}
+.badge-card.locked{opacity:0.4;filter:grayscale(0.8)}
+.badge-icon-big{font-size:48px;margin-bottom:12px;display:block}
+.badge-name{font-weight:800;font-size:15px;margin-bottom:4px}
+.badge-desc{font-size:12px;color:var(--muted);line-height:1.5}
+.rarity-legendary{border-color:rgba(255,210,0,0.5)!important;background:linear-gradient(135deg,rgba(255,210,0,0.08),rgba(255,165,0,0.05))!important}
+.rarity-epic{border-color:rgba(167,139,250,0.5)!important;background:linear-gradient(135deg,rgba(167,139,250,0.08),transparent)!important}
+.rarity-rare{border-color:rgba(59,130,246,0.5)!important;background:linear-gradient(135deg,rgba(59,130,246,0.08),transparent)!important}
+{% endblock %}
+
+{% block content %}
+<div class="page-header flex-between">
+  <div>
+    <h1 class="page-title">🏅 Badges & Achievements</h1>
+    <p class="page-sub">{{ earned_ids|length }} / {{ all_badges|length }} badges earned</p>
+  </div>
+  <div style="width:200px">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px;text-align:right">
+      {{ ((earned_ids|length / [all_badges|length,1]|max) * 100)|int }}% complete
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" style="width:{{ ((earned_ids|length / [all_badges|length,1]|max) * 100)|int }}%"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RARITY FILTER TABS -->
+<div style="display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap">
+  <button class="btn btn-primary btn-sm" onclick="filterBadges('all')"        id="tab-all">All ({{ all_badges|length }})</button>
+  <button class="btn btn-ghost  btn-sm" onclick="filterBadges('earned')"      id="tab-earned">Earned ({{ earned_ids|length }})</button>
+  <button class="btn btn-ghost  btn-sm" onclick="filterBadges('legendary')"   id="tab-legendary">👑 Legendary</button>
+  <button class="btn btn-ghost  btn-sm" onclick="filterBadges('epic')"        id="tab-epic">🔮 Epic</button>
+  <button class="btn btn-ghost  btn-sm" onclick="filterBadges('rare')"        id="tab-rare">💙 Rare</button>
+  <button class="btn btn-ghost  btn-sm" onclick="filterBadges('common')"      id="tab-common">🟢 Common</button>
+</div>
+
+<div class="grid-4" id="badges-grid">
+  {% for badge in all_badges %}
+    {% set is_earned = badge.id in earned_ids %}
+    <div class="badge-card {{ 'earned rarity-' + badge.rarity if is_earned else 'locked' }}"
+         data-rarity="{{ badge.rarity }}"
+         data-earned="{{ 'true' if is_earned else 'false' }}">
+
+      {% if is_earned %}
+        <div style="position:absolute;top:10px;right:10px">
+          <span class="badge-pill
+            {{ 'badge-warning'  if badge.rarity == 'legendary' else
+               'badge-primary'  if badge.rarity == 'epic'      else
+               'badge-accent'   if badge.rarity == 'rare'      else
+               'badge-success' }}">
+            {{ badge.rarity|title }}
+          </span>
+        </div>
+      {% endif %}
+
+      <span class="badge-icon-big">{{ badge.icon or '🏅' }}</span>
+      <div class="badge-name">{{ badge.name }}</div>
+      <div class="badge-desc">{{ badge.description }}</div>
+
+      {% if is_earned %}
+        <div style="margin-top:10px;font-size:11px;color:var(--accent);font-weight:700">
+          ✅ Earned {{ user_badges[badge.id].earned_at.strftime('%b %d, %Y') }}
+        </div>
+      {% else %}
+        <div style="margin-top:10px;font-size:11px;color:var(--muted)">
+          🔒 Locked —
+          {% if badge.condition_type == 'streak' %}{{ badge.condition_value }} day streak
+          {% elif badge.condition_type == 'points' %}{{ badge.condition_value }} points
+          {% elif badge.condition_type == 'sessions' %}{{ badge.condition_value }} sessions
+          {% elif badge.condition_type == 'checkins' %}{{ badge.condition_value }} check-ins
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="card" style="grid-column:1/-1">
+      <div class="empty-state">
+        <div class="empty-icon">🏅</div>
+        <p>No badges yet. Run <code>python seed_badges.py</code> to add them!</p>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function filterBadges(filter) {
+  // Update tab styles
+  document.querySelectorAll('[id^="tab-"]').forEach(btn => {
+    btn.className = btn.className.replace('btn-primary', 'btn-ghost');
+  });
+  document.getElementById('tab-' + filter).className =
+    document.getElementById('tab-' + filter).className.replace('btn-ghost', 'btn-primary');
+
+  // Filter cards
+  document.querySelectorAll('#badges-grid .badge-card').forEach(card => {
+    const rarity  = card.dataset.rarity;
+    const earned  = card.dataset.earned === 'true';
+    let show = false;
+    if (filter === 'all')                        show = true;
+    else if (filter === 'earned' && earned)      show = true;
+    else if (filter === rarity)                  show = true;
+    card.style.display = show ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

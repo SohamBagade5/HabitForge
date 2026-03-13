@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Feedback — HabitForge{% endblock %}
+{% block extra_styles %}
+.rating-stars{display:flex;gap:8px;margin-bottom:8px}
+.star-btn{font-size:28px;background:none;border:none;cursor:pointer;opacity:0.4;transition:all 0.2s;padding:4px}
+.star-btn.active,.star-btn:hover{opacity:1;transform:scale(1.2)}
+{% endblock %}
+{% block content %}
+<div class="page-header" style="text-align:center">
+  <h1 class="page-title">💬 Share Your Feedback</h1>
+  <p class="page-sub">Help us make HabitForge better for everyone</p>
+</div>
+<div style="max-width:600px;margin:0 auto">
+  <div class="card">
+    <form method="POST" action="{{ url_for('admin.feedback') }}">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Your Name</label>
+          <input type="text" name="name" class="form-control" value="{{ current_user.username }}" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-control" value="{{ current_user.email }}"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select name="category" class="form-control">
+          <option value="general">💬 General Feedback</option>
+          <option value="bug">🐛 Bug Report</option>
+          <option value="feature">✨ Feature Request</option>
+          <option value="ui">🎨 UI/Design</option>
+          <option value="performance">⚡ Performance</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rating</label>
+        <div class="rating-stars" id="stars">
+          {% for i in range(1,6) %}
+            <button type="button" class="star-btn" onclick="setRating({{ i }})" data-val="{{ i }}">⭐</button>
+          {% endfor %}
+        </div>
+        <input type="hidden" name="rating" id="rating-val" value="5"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Your Message</label>
+        <textarea name="message" class="form-control" rows="5" placeholder="Tell us what you think, what you love, or what we should improve..." required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:14px">💬 Submit Feedback</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+function setRating(val) {
+  document.getElementById('rating-val').value = val;
+  document.querySelectorAll('.star-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', i < val);
+  });
+}
+setRating(5);
+</script>
+{% endblock %}

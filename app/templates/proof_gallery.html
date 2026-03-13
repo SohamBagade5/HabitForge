@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Proof Gallery — HabitForge{% endblock %}
+{% block extra_styles %}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.gallery-item{background:var(--surface2);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:all 0.2s;cursor:pointer}
+.gallery-item:hover{transform:translateY(-4px);border-color:rgba(108,99,255,0.4);box-shadow:0 8px 30px rgba(108,99,255,0.15)}
+.gallery-img{width:100%;height:160px;object-fit:cover;display:block}
+.gallery-info{padding:12px}
+.gallery-img-placeholder{width:100%;height:160px;display:flex;align-items:center;justify-content:center;font-size:40px;background:var(--surface)}
+{% endblock %}
+{% block content %}
+<div class="page-header flex-between">
+  <div>
+    <h1 class="page-title">📸 Proof Gallery</h1>
+    <p class="page-sub">Your wall of consistency — {{ photo_sessions|length }} photos</p>
+  </div>
+</div>
+
+{% if photo_sessions %}
+  <div class="gallery-grid">
+    {% for s in photo_sessions %}
+      <div class="gallery-item">
+        {% if s.proof_image %}
+          <img class="gallery-img" src="{{ url_for('static', filename='uploads/proofs/' + s.proof_image) }}" alt="Proof" loading="lazy"/>
+        {% else %}
+          <div class="gallery-img-placeholder">📷</div>
+        {% endif %}
+        <div class="gallery-info">
+          <div style="font-weight:700;font-size:14px">{{ s.habit.name if s.habit else 'Habit' }}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">
+            {{ s.completed_at.strftime('%b %d, %Y') }}
+            {% if s.duration_minutes %} • {{ s.duration_minutes }} min{% endif %}
+          </div>
+          <div style="margin-top:6px">
+            <span class="badge-pill badge-accent">+{{ s.points_earned }} pts</span>
+          </div>
+          {% if s.notes %}
+            <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5">{{ s.notes[:60] }}{% if s.notes|length>60 %}...{% endif %}</div>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card">
+    <div class="empty-state">
+      <div class="empty-icon">📸</div>
+      <p>No photos yet! Complete a Study session with photo proof to start your gallery.</p>
+      <a href="{{ url_for('sessions.study_session') }}" class="btn btn-primary" style="margin-top:16px;display:inline-flex">📚 Start Study Session</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

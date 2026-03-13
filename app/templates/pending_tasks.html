@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Pending Tasks — HabitForge{% endblock %}
+
+{% block extra_styles %}
+.task-row{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:12px;border:1px solid var(--border);margin-bottom:8px;background:var(--surface2);transition:all 0.2s}
+.task-row:hover{border-color:rgba(255,255,255,0.1)}
+.task-row.completed{opacity:0.45}
+.task-row.overdue{border-color:rgba(255,77,109,0.35);background:rgba(255,77,109,0.05)}
+.priority-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+{% endblock %}
+
+{% block content %}
+<div class="page-header flex-between">
+  <div>
+    <h1 class="page-title">📋 Pending Tasks</h1>
+    <p class="page-sub">
+      {% set active_count = tasks | rejectattr('is_completed', 'equalto', true) | list | length %}
+      {{ active_count }} active task{{ 's' if active_count != 1 }}
+    </p>
+  </div>
+  <button class="btn btn-primary" onclick="document.getElementById('addTaskModal').classList.add('open')">+ Add Task</button>
+</div>
+
+<div class="card">
+  {% set pending = tasks | rejectattr('is_completed', 'equalto', true) | list %}
+  {% set done    = tasks | selectattr('is_completed', 'equalto', true) | list %}
+
+  <!-- ACTIVE TASKS -->
+  {% if pending %}
+    <div class="card-title">⏳ Active ({{ pending|length }})</div>
+    {% for task in pending %}
+      <div class="task-row {{ 'overdue' if task.is_overdue }}">
+        <div class="priority-dot" style="background:{% if task.priority=='high' %}var(--danger){% elif task.priority=='medium' %}var(--warning){% else %}var(--success){% endif %}"></div>
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:15px">{{ task.title }}</div>
+          {% if task.description %}
+            <div style="font-size:13px;color:var(--muted);margin-top:2px">{{ task.description[:80] }}</div>
+          {% endif %}
+          <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+            <span class="badge-pill {{ 'badge-danger' if task.priority=='high' else 'badge-warning' if task.priority=='medium' else 'badge-success' }}">
+              {{ task.priority|title }}
+            </span>
+            {% if task.due_date %}
+              <span style="font-size:12px;color:{{ 'var(--danger)' if task.is_overdue else 'var(--muted)' }}">
+                {% if task.is_overdue %}⚠️ OVERDUE — {% endif %}📅 {{ task.due_date.strftime('%b %d, %Y %H:%M') }}
+              </span>
+            {% endif %}
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <form method="POST" action="{{ url_for('sessions.complete_task', task_id=task.id) }}">
+            <button type="submit" class="btn btn-primary btn-sm" title="+5 pts">✓ Done</button>
+          </form>
+          <form method="POST" action="{{ url_for('sessions.delete_task', task_id=task.id) }}" onsubmit="return confirm('Delete this task?')">
+            <button type="submit" class="btn btn-danger btn-sm">🗑</button>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- COMPLETED TASKS -->
+  {% if done %}
+    <div class="divider"></div>
+    <div class="card-title">✅ Completed ({{ done|length }})</div>
+    {% for task in done %}
+      <div class="task-row completed">
+        <div class="priority-dot" style="background:var(--muted)"></div>
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:14px;text-decoration:line-through">{{ task.title }}</div>
+          {% if task.completed_at %}
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">Completed {{ task.completed_at.strftime('%b %d, %Y') }}</div>
+          {% endif %}
+        </div>
+        <span class="text-success fw-700 text-sm">✓</span>
+        <form method="POST" action="{{ url_for('sessions.delete_task', task_id=task.id) }}">
+          <button type="submit" class="btn btn-ghost btn-sm">🗑</button>
+        </form>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- EMPTY STATE -->
+  {% if not tasks %}
+    <div class="empty-state">
+      <div class="empty-icon">📋</div>
+      <p>No tasks yet. Click <b>+ Add Task</b> to stay organized!</p>
+    </div>
+  {% endif %}
+</div>
+
+<!-- ADD TASK MODAL -->
+<div class="modal-overlay" id="addTaskModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal" style="max-width:480px">
+    <div class="flex-between mb-24">
+      <h2 style="font-size:20px;font-weight:900">📋 Add New Task</h2>
+      <button onclick="document.getElementById('addTaskModal').classList.remove('open')" style="background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer">×</button>
+    </div>
+    <form method="POST" action="{{ url_for('sessions.add_task') }}">
+      <div class="form-group">
+        <label class="form-label">Task Title</label>
+        <input type="text" name="title" class="form-control" placeholder="e.g. Complete assignment" required/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description (optional)</label>
+        <textarea name="description" class="form-control" rows="2" placeholder="More details..."></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select name="priority" class="form-control">
+            <option value="low">🟢 Low</option>
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="high">🔴 High</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Due Date (optional)</label>
+          <input type="datetime-local" name="due_date" class="form-control"/>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:14px">
+        ➕ Add Task
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

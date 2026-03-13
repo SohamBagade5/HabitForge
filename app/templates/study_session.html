@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Study Session — HabitForge{% endblock %}
+{% block extra_styles %}
+#camera-feed{width:100%;border-radius:12px;background:#000;display:none}
+#snapshot-preview{width:100%;border-radius:12px;display:none;border:2px solid var(--success)}
+.camera-box{background:var(--surface2);border-radius:14px;overflow:hidden;border:1px solid var(--border);min-height:180px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--muted);font-size:40px}
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <a href="{{ url_for('dashboard.home') }}" class="btn btn-ghost btn-sm" style="margin-bottom:12px">← Back</a>
+  <h1 class="page-title">📚 Study Session</h1>
+  <p class="page-sub">Complete a study habit with photo proof</p>
+</div>
+<div class="grid-2" style="align-items:start">
+  <div class="card">
+    <form method="POST" action="{{ url_for('sessions.complete_session') }}" id="sessionForm">
+      <div class="form-group">
+        <label class="form-label">Select Habit</label>
+        <select name="habit_id" class="form-control" required>
+          {% for h in habits %}<option value="{{ h.id }}">{{ h.icon }} {{ h.name }} (+{{ h.points_reward }} pts)</option>
+          {% else %}<option disabled>No study habits — create one first</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Duration (minutes)</label>
+        <input type="number" name="duration" class="form-control" min="1" max="480" placeholder="e.g. 45" required/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">What did you study?</label>
+        <textarea name="notes" class="form-control" rows="3" placeholder="e.g. Chapter 4 of Data Structures..."></textarea>
+      </div>
+      <input type="hidden" name="proof_image_data" id="proof-image-data"/>
+      <div id="photo-status" style="font-size:13px;color:var(--muted);margin-bottom:14px">📷 Please capture a photo as proof.</div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center" id="submit-btn" disabled>✅ Complete Session</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📷 Photo Proof</div>
+    <div class="camera-box" id="camera-box">
+      <video id="camera-feed" autoplay playsinline></video>
+      <img id="snapshot-preview" alt="Proof"/>
+      <span id="camera-placeholder">📷</span>
+      <span id="camera-placeholder-text" style="font-size:14px;color:var(--muted)">Click Start Camera</span>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button id="start-btn"   class="btn btn-ghost"   onclick="startCamera()"  style="flex:1">📷 Start Camera</button>
+      <button id="capture-btn" class="btn btn-primary" onclick="capturePhoto()" style="flex:1;display:none">📸 Capture</button>
+      <button id="retake-btn"  class="btn btn-ghost"   onclick="retakePhoto()"  style="flex:1;display:none">🔄 Retake</button>
+    </div>
+    <div class="card" style="margin-top:14px;background:var(--surface2);padding:14px">
+      <div style="font-size:12px;color:var(--muted);line-height:1.7">
+        💡 <b style="color:var(--text)">Tips:</b><br/>
+        • Face visible in the photo<br/>
+        • Show your study material<br/>
+        • Good lighting for clear proof
+      </div>
+    </div>
+    <a href="{{ url_for('sessions.study_session') }}" class="btn btn-ghost btn-sm" style="margin-top:10px;width:100%;justify-content:center" onclick="openPomodoro(event)">⏱️ Open Pomodoro Timer</a>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+let stream = null;
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+    const v = document.getElementById('camera-feed');
+    v.srcObject = stream; v.style.display = 'block';
+    document.getElementById('camera-placeholder').style.display = 'none';
+    document.getElementById('camera-placeholder-text').style.display = 'none';
+    document.getElementById('start-btn').style.display = 'none';
+    document.getElementById('capture-btn').style.display = 'flex';
+  } catch(e) { alert('Camera access denied. Please allow camera in browser settings.'); }
+}
+function capturePhoto() {
+  const v = document.getElementById('camera-feed');
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  const data = c.toDataURL('image/jpeg', 0.85);
+  document.getElementById('proof-image-data').value = data;
+  document.getElementById('snapshot-preview').src = data;
+  document.getElementById('snapshot-preview').style.display = 'block';
+  document.getElementById('camera-feed').style.display = 'none';
+  document.getElementById('capture-btn').style.display = 'none';
+  document.getElementById('retake-btn').style.display = 'flex';
+  document.getElementById('photo-status').innerHTML = '✅ <span style="color:var(--success);font-weight:700">Photo captured! Ready to submit.</span>';
+  document.getElementById('submit-btn').disabled = false;
+  if(stream) stream.getTracks().forEach(t => t.stop());
+}
+function retakePhoto() {
+  document.getElementById('snapshot-preview').style.display = 'none';
+  document.getElementById('proof-image-data').value = '';
+  document.getElementById('retake-btn').style.display = 'none';
+  document.getElementById('start-btn').style.display = 'flex';
+  document.getElementById('submit-btn').disabled = true;
+  document.getElementById('photo-status').textContent = '📷 Please capture a photo as proof.';
+}
+function openPomodoro(e) {
+  e.preventDefault();
+  window.open("{{ url_for('sessions.pomodoro') }}", '_blank', 'width=420,height=520');
+}
+document.getElementById('sessionForm').addEventListener('submit', function(e) {
+  if(!document.getElementById('proof-image-data').value) {
+    e.preventDefault(); alert('Please capture a photo proof first!');
+  } else { launchConfetti(); }
+});
+</script>
+{% endblock %}
